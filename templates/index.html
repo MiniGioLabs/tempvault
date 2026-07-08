@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TempVault — self-destructing secrets</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#4F46E5',
+                        'brand-dark': '#3730A3',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+    <div class="max-w-lg mx-auto px-4 py-12">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <div class="text-4xl mb-2">🔐</div>
+            <h1 class="text-2xl font-bold text-white">TempVault</h1>
+            <p class="text-gray-400 text-sm mt-1">Share secrets that self-destruct</p>
+        </div>
+
+        <!-- Form -->
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-4">
+            <!-- Content -->
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-wide">Secret</label>
+                <textarea name="content" rows="4" placeholder="Paste your secret here..."
+                    class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-gray-200 text-sm
+                           placeholder-gray-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500
+                           resize-none transition-colors"></textarea>
+            </div>
+
+            <!-- File upload -->
+            <div>
+                <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-wide">Or upload a file</label>
+                <input type="file" name="file"
+                    class="w-full text-sm text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg
+                           file:border-0 file:text-sm file:bg-gray-800 file:text-gray-300
+                           hover:file:bg-gray-700 file:cursor-pointer file:transition-colors" />
+            </div>
+
+            <!-- Expiry & max views row -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-wide">Expires in</label>
+                    <select name="expiry"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-gray-200 text-sm
+                               focus:outline-none focus:border-indigo-500 transition-colors appearance-none">
+                        <option value="5">5 minutes</option>
+                        <option value="30">30 minutes</option>
+                        <option value="60" selected>1 hour</option>
+                        <option value="360">6 hours</option>
+                        <option value="1440">24 hours</option>
+                        <option value="10080">7 days</option>
+                        <option value="0">Never</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1.5 uppercase tracking-wide">Max views</label>
+                    <select name="max_views"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-gray-200 text-sm
+                               focus:outline-none focus:border-indigo-500 transition-colors appearance-none">
+                        <option value="1" selected>1 view</option>
+                        <option value="3">3 views</option>
+                        <option value="5">5 views</option>
+                        <option value="10">10 views</option>
+                        <option value="0">Unlimited</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button hx-post="/vault" hx-target="#result" hx-swap="outerHTML"
+                    hx-include="closest div.bg-gray-900 textarea,closest div.bg-gray-900 input[type=file],closest div.bg-gray-900 select"
+                    hx-encoding="multipart/form-data"
+                    class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold
+                           py-3 px-4 rounded-xl transition-colors text-sm">
+                🔒 Vault It
+            </button>
+            <div id="form-error" class="text-sm text-center"></div>
+        </div>
+
+        <!-- Result area -->
+        <div id="result" class="mt-6"></div>
+
+        <!-- Footer -->
+        <div class="mt-10 text-center text-xs text-gray-700">
+            End-to-end encrypted · Self-destructing · No logs
+        </div>
+    </div>
+</body>
+</html>

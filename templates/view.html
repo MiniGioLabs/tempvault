@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TempVault — view secret</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { brand: '#4F46E5', 'brand-dark': '#3730A3' } } }
+        }
+    </script>
+    <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}</style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+    <div class="max-w-lg mx-auto px-4 py-12">
+        <div class="text-center mb-8">
+            <div class="text-4xl mb-2">🔐</div>
+            <h1 class="text-xl font-bold text-white">TempVault</h1>
+        </div>
+
+        {% if status == "gone" %}
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center space-y-4">
+            <div class="text-5xl">💨</div>
+            <h2 class="text-lg font-semibold text-gray-300">Secret not found</h2>
+            <p class="text-gray-500 text-sm">This link never existed or was already burned.</p>
+            <a href="/" class="inline-block text-indigo-400 hover:text-indigo-300 text-sm mt-2">← Create your own</a>
+        </div>
+
+        {% elif status == "expired" %}
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center space-y-4">
+            <div class="text-5xl">⏰</div>
+            <h2 class="text-lg font-semibold text-gray-300">Secret expired</h2>
+            <p class="text-gray-500 text-sm">This secret's timer ran out and it was destroyed.</p>
+            <a href="/" class="inline-block text-indigo-400 hover:text-indigo-300 text-sm mt-2">← Create your own</a>
+        </div>
+
+        {% elif status == "maxed" %}
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center space-y-4">
+            <div class="text-5xl">🔥</div>
+            <h2 class="text-lg font-semibold text-gray-300">Secret burned</h2>
+            <p class="text-gray-500 text-sm">This secret reached its view limit and self-destructed.</p>
+            <a href="/" class="inline-block text-indigo-400 hover:text-indigo-300 text-sm mt-2">← Create your own</a>
+        </div>
+
+        {% elif status == "error" %}
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center space-y-4">
+            <div class="text-5xl">⚠️</div>
+            <h2 class="text-lg font-semibold text-gray-300">Decryption failed</h2>
+            <p class="text-gray-500 text-sm">This secret could not be decrypted. The encryption key may have changed.</p>
+            <a href="/" class="inline-block text-indigo-400 hover:text-indigo-300 text-sm mt-2">← Create your own</a>
+        </div>
+
+        {% elif status == "ok" %}
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-4">
+            <!-- Status bar -->
+            <div class="flex items-center gap-2 text-xs">
+                {% if burned %}
+                    <span class="bg-red-900/50 text-red-400 px-2 py-0.5 rounded-full border border-red-800/50">🔥 Burned after read</span>
+                {% elif views_left is not none and views_left == 0 %}
+                    <span class="bg-amber-900/50 text-amber-400 px-2 py-0.5 rounded-full border border-amber-800/50">Last view</span>
+                {% elif views_left is not none %}
+                    <span class="bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">{{ views_left }} view{{ 's' if views_left != 1 }} left</span>
+                {% endif %}
+                {% if expires_at %}
+                    <span class="bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">⏱ Expires</span>
+                {% endif %}
+            </div>
+
+            {% if content_type == "text" %}
+            <!-- Text content -->
+            <div>
+                <label class="block text-xs text-gray-600 mb-1.5 uppercase tracking-wide">Secret</label>
+                <div class="bg-gray-950 border border-gray-800 rounded-xl p-4">
+                    <pre class="text-gray-200 text-sm whitespace-pre-wrap break-words font-mono">{{ content }}</pre>
+                </div>
+                <button onclick="navigator.clipboard.writeText(document.querySelector('pre').textContent);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy to clipboard',1500)"
+                        class="mt-2 text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+                    Copy to clipboard
+                </button>
+            </div>
+            {% else %}
+            <!-- File download -->
+            <div class="text-center space-y-3">
+                <div class="text-5xl">📁</div>
+                <div class="text-gray-200 font-medium">{{ file_name or "secret" }}</div>
+                {% if file_size %}
+                <div class="text-xs text-gray-500">{{ "%.1f"|format(file_size / 1024) if file_size < 1024*1024 else "%.1f"|format(file_size / 1024 / 1024) }} {{ 'KB' if file_size < 1024*1024 else 'MB' }}</div>
+                {% endif %}
+                <a href="/vault/{{ secret_id }}/raw"
+                   class="inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-6 rounded-xl transition-colors text-sm">
+                    ⬇ Download
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Burn notice -->
+            {% if burned %}
+            <div class="bg-red-900/20 border border-red-900/50 rounded-xl p-3 text-center">
+                <p class="text-red-400 text-xs">This secret has been permanently deleted. 🔥</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="mt-5 text-center">
+            <a href="/" class="text-indigo-400 hover:text-indigo-300 text-sm transition-colors">← Create your own secret</a>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
